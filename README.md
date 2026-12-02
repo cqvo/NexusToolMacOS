@@ -20,10 +20,27 @@ Leaving Windows 11 - the recent update shenanigans were the straw that broke the
 
 ## Compiling & Installation
 
-- **Requires dotnet8**
-- `dotnet build`
+Install the .NET 8 SDK and the native HIDAPI library for your platform.
 
-To make the device available for non-root users, you have to import the udev rule, too.
+### macOS
+
+Use the .NET SDK and Homebrew for your Mac's architecture (arm64 on Apple silicon or x64 on Intel). From the repository root, run:
+
+```sh
+brew install hidapi
+dotnet build
+dotnet run --no-build --project NexusTool -- --info
+```
+
+The build copies `libhidapi.dylib` from the standard Homebrew prefix into the app output. If you installed HIDAPI in a different location, build with `-p:HidApiPath=/absolute/path/to/libhidapi.dylib`.
+
+Connect the Nexus by USB and approve the accessory if macOS prompts you. If another app is controlling the display, quit it before running NexusTool. `--info` prints the device and firmware information when a Nexus is connected.
+
+### Linux
+
+Install your distribution's HIDAPI hidraw library (`libhidapi-hidraw0` on Debian and Ubuntu), then run `dotnet build`.
+
+To make the device available to non-root users, install the udev rule.
 
 1. `sudo cp _etc_udev_rules.d/99-icuenexus.rules /etc/udev/rules.d`
 2. `sudo udevadm control -R && sudo udevadm trigger`
@@ -31,7 +48,7 @@ To make the device available for non-root users, you have to import the udev rul
 
 ## Usage
 
-Self explanatory. `NexusTool -h` gives you the help page.
+Run `dotnet run --project NexusTool -- --help` from the repository root to see the available commands. Use the resulting `NexusTool` executable directly if it is on your `PATH`.
 
 ### Touch responses
 
