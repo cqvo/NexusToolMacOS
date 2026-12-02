@@ -1,0 +1,32 @@
+name: macOS smoke tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '8.0.x'
+      - run: brew install hidapi
+      - run: dotnet publish NexusTool -c Release -o "$RUNNER_TEMP/nexustool"
+      - name: Load HIDAPI and enumerate devices
+        run: |
+          lipo -verify_arch "$(uname -m)" "$RUNNER_TEMP/nexustool/libhidapi.dylib"
+          "$RUNNER_TEMP/nexustool/NexusTool" --info
+      - name: Decode and resize an image
+        run: dotnet run --project tests/NexusTool.ImageSmoke -c Release

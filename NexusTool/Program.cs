@@ -1,6 +1,7 @@
 ﻿
 using HidApi;
 using Mono.Options;
+using System.Runtime.InteropServices;
 
 namespace NexusTool;
 
@@ -27,27 +28,42 @@ public class Program
 
         try
         {
-            foreach (DeviceInfo deviceInfo in Hid.Enumerate())
+            Hid.Init();
+            try
             {
-                if (deviceInfo.VendorId != 0x1b1c || deviceInfo.ProductId != 0x1b8e || deviceInfo.UsagePage != 12) continue;
+                if (OperatingSystem.IsMacOS())
+                    SetOpenExclusive(0);
 
-                using Device device = deviceInfo.ConnectToDevice();
+                foreach (DeviceInfo deviceInfo in Hid.Enumerate(0x1b1c, 0x1b8e))
+                {
+                    if (deviceInfo.UsagePage != 12) continue;
 
-                Dispatch(device);
+                    using Device device = deviceInfo.ConnectToDevice();
+                    Dispatch(device);
+                }
             }
+            finally
+            {
+                Hid.Exit();
+            }
+        }
+        catch (DllNotFoundException ex) when (OperatingSystem.IsMacOS() &&
+            ex.Message.Contains("libhidapi.dylib", StringComparison.Ordinal))
+        {
+            Console.Error.WriteLine("Could not load HIDAPI. Run 'brew install hidapi' and rebuild with a matching .NET SDK architecture.");
+            return 100;
         }
         catch (Exception ex)
         {
             Console.WriteLine(ex.Message);
             return 100;
         }
-        finally
-        {
-            Hid.Exit(); //Call at the end of your program            
-        }
-
         return 0;
     }
+
+    // HIDAPI defaults to seizing the device on macOS. Open it in shared mode.
+    [DllImport("libhidapi.dylib", EntryPoint = "hid_darwin_set_open_exclusive", ExactSpelling = true)]
+    private static extern void SetOpenExclusive(int openExclusive);
 
     private static void Dispatch(Device device)
     {

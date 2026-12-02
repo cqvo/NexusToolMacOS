@@ -35,7 +35,7 @@ public class Nexus
 
         // Set Feature report 3, Command 1, 1 byte argument
         byte[] setbrightness = [3, 1, (byte)brightness];
-        _device.SendFeatureReport(setbrightness);
+        SendControlReport(setbrightness);
 
         if (!Program.Quiet) Console.WriteLine($"Set brightness to {brightness}");
     }
@@ -47,7 +47,7 @@ public class Nexus
 
         // Set Feature report 3, Command 13, 2 bytes argument
         byte[] setAnimation = [3, 13, (byte)animation, (byte)(loop ? 1 : 0)];
-        _device.SendFeatureReport(setAnimation);
+        SendControlReport(setAnimation);
 
         if (!Program.Quiet) Console.WriteLine($"{(loop ? "Looping" : "One-shot")} animation {animation} set to play");
     }
@@ -56,7 +56,7 @@ public class Nexus
     {
         // Set Feature report 3, Command 15, no arguments
         byte[] stopAnimation = [3, 15];
-        _device.SendFeatureReport(stopAnimation);
+        SendControlReport(stopAnimation);
 
         if (!Program.Quiet) Console.WriteLine("Stopping animation");
     }
@@ -65,9 +65,24 @@ public class Nexus
     {
         // Set Feature report 3, Command 4, no arguments
         byte[] blankScreen = [3, 4];
-        _device.SendFeatureReport(blankScreen);
+        SendControlReport(blankScreen);
 
         if (!Program.Quiet) Console.WriteLine("Blanking screen");
+    }
+
+    private void SendControlReport(ReadOnlySpan<byte> command)
+    {
+        if (!OperatingSystem.IsMacOS())
+        {
+            _device.SendFeatureReport(command);
+            return;
+        }
+
+        // The Nexus uses a 32-byte feature report for these commands, including the report ID.
+        Span<byte> report = stackalloc byte[32];
+        report.Clear();
+        command.CopyTo(report);
+        _device.SendFeatureReport(report);
     }
 
     public void WaitForTouch(int timeoutsecs)

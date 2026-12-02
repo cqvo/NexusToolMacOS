@@ -7,9 +7,21 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('OSX')) and '$(HidApiPath)' == ''">
+    <HidApiRuntimeIdentifier Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</HidApiRuntimeIdentifier>
+    <HidApiRuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkPortableRuntimeIdentifier)</HidApiRuntimeIdentifier>
+    <HidApiPath Condition="'$(HidApiRuntimeIdentifier)' == 'osx-arm64'">/opt/homebrew/opt/hidapi/lib/libhidapi.dylib</HidApiPath>
+    <HidApiPath Condition="'$(HidApiRuntimeIdentifier)' == 'osx-x64'">/usr/local/opt/hidapi/lib/libhidapi.dylib</HidApiPath>
+  </PropertyGroup>
+
+  <ItemGroup Condition="Exists('$(HidApiPath)')">
+    <None Include="$(HidApiPath)" Link="libhidapi.dylib"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="HidApi.Net" Version="1.1.0" />
     <PackageReference Include="Mono.Options" Version="6.12.0.148" />
-    <PackageReference Include="Magick.NET-Q16-AnyCPU" Version="14.6.0" />
+    <PackageReference Include="Magick.NET-Q16-AnyCPU" Version="14.17.2" />
   </ItemGroup>
 </Project>
