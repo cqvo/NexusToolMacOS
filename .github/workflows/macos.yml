@@ -2,6 +2,7 @@ name: macOS smoke tests
 
 on:
   pull_request:
+  workflow_dispatch:
   push:
     branches: [main]
 
